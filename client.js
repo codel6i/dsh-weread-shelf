@@ -215,29 +215,29 @@ window.__ModuleLoader__.load({
 @media (max-width:520px){.wrs-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.wrs-head{align-items:flex-start;flex-direction:column}.wrs-head-actions{width:100%}}
 /* Typography follows the DSH content font-size setting; covers stay compact. */
 .wrs-page{font-size:var(--dsh-content-font-size,14px)}
-.wrs-btn{font-size:.82em}
+.wrs-btn{font-size:.86em}
 .wrs-title{font-size:1.9em;line-height:1.3em}
-.wrs-count{font-size:.78em}
-.wrs-sub{font-size:.8em;line-height:1.35em}
-.wrs-tab{font-size:.88em}
-.wrs-search input{font-size:.84em}
-.wrs-book-title{font-size:.92em;line-height:1.35em}
-.wrs-book-author{font-size:.8em;line-height:1.25em}
-.wrs-book-foot{font-size:.7em}
-.wrs-pill{font-size:.64em}
-.wrs-assistant-name{font-size:.92em}
-.wrs-assistant-sub{font-size:.7em}
-.wrs-assistant-tab{font-size:.7em}
-.wrs-bubble{font-size:.9em;line-height:1.55em}
+.wrs-count{font-size:.8em}
+.wrs-sub{font-size:.85em;line-height:1.4em}
+.wrs-tab{font-size:.92em}
+.wrs-search input{font-size:.9em}
+.wrs-book-title{font-size:1em;line-height:1.35em}
+.wrs-book-author{font-size:.86em;line-height:1.3em}
+.wrs-book-foot{font-size:.74em}
+.wrs-pill{font-size:.68em}
+.wrs-assistant-name{font-size:1em}
+.wrs-assistant-sub{font-size:.76em}
+.wrs-assistant-tab{font-size:.76em}
+.wrs-bubble{font-size:.94em;line-height:1.55em}
 .wrs-msg-meta{font-size:.66em}
-.wrs-detail-title{font-size:.92em;line-height:1.3em}
-.wrs-detail-author{font-size:.76em}
+.wrs-detail-title{font-size:1em;line-height:1.3em}
+.wrs-detail-author{font-size:.82em}
 .wrs-detail-meta{font-size:.68em}
 .wrs-progress-label{font-size:.68em}
-.wrs-detail-intro{font-size:.76em;line-height:1.45em}
+.wrs-detail-intro{font-size:.82em;line-height:1.5em}
 .wrs-detail-actions .wrs-btn{font-size:.72em}
 .wrs-note{font-size:.72em;line-height:1.35em}
-.wrs-composer textarea{font-size:.82em;line-height:1.5em}
+.wrs-composer textarea{font-size:.9em;line-height:1.5em}
 .wrs-composer-hint{font-size:.66em;line-height:1.45em}
 .wrs-source{font-size:.64em}
 .wrs-empty-title{font-size:1em}
