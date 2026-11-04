@@ -215,6 +215,7 @@ window.__ModuleLoader__.load({
 @media (max-width:520px){.wrs-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.wrs-head{align-items:flex-start;flex-direction:column}.wrs-head-actions{width:100%}}
 /* Typography follows the DSH content font-size setting; covers stay compact. */
 .wrs-page{font-size:var(--dsh-content-font-size,14px)}
+.wrs-btn{font-size:.82em}
 .wrs-title{font-size:1.9em;line-height:1.3em}
 .wrs-count{font-size:.78em}
 .wrs-sub{font-size:.8em;line-height:1.35em}
@@ -236,9 +237,14 @@ window.__ModuleLoader__.load({
 .wrs-detail-intro{font-size:.76em;line-height:1.45em}
 .wrs-detail-actions .wrs-btn{font-size:.72em}
 .wrs-note{font-size:.72em;line-height:1.35em}
-.wrs-composer textarea{font-size:.82em}
-.wrs-composer-hint{font-size:.66em}
+.wrs-composer textarea{font-size:.82em;line-height:1.5em}
+.wrs-composer-hint{font-size:.66em;line-height:1.45em}
 .wrs-source{font-size:.64em}
+.wrs-empty-title{font-size:1em}
+.wrs-empty-hint{font-size:.84em;line-height:1.55em}
+.wrs-error{font-size:.84em}
+.wrs-error button{font-size:1em}
+.wrs-cover-fallback{font-size:.92em;line-height:1.35em}
 .wrs-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
 @media (max-width:1200px){.wrs-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (max-width:900px){.wrs-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
