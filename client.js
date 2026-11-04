@@ -24,6 +24,9 @@ window.__ModuleLoader__.load({
       'groups.all': '全部分组',
       'groups.ungrouped': '未分组',
       'groups.books': '{count} 本',
+      'groups.tab': '分组',
+      'groups.add': '新建分组',
+      'groups.addHint': '请在微信读书中管理书架分组',
       scan: '扫描书架',
       scanning: '同步中…',
       all: '全部书籍',
@@ -85,6 +88,9 @@ window.__ModuleLoader__.load({
       'groups.all': 'All groups',
       'groups.ungrouped': 'Ungrouped',
       'groups.books': '{count} books',
+      'groups.tab': 'Groups',
+      'groups.add': 'New group',
+      'groups.addHint': 'Manage shelf groups in WeRead',
       scan: 'Scan shelf',
       scanning: 'Syncing…',
       all: 'All books',
@@ -254,6 +260,21 @@ window.__ModuleLoader__.load({
 .wrs-error button{font-size:1em}
 .wrs-cover-fallback{font-size:.92em;line-height:1.35em}
 .wrs-body{grid-template-columns:minmax(0,1fr) 500px}
+.wrs-group-cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:22px 18px;max-width:1100px;padding:7px 4px 22px}
+.wrs-group-card{display:flex;flex-direction:column;min-width:0;padding:0;border:0;background:transparent;color:inherit;text-align:left;font:inherit;cursor:pointer;border-radius:8px}
+.wrs-group-card:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:3px}
+.wrs-group-collage{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:3px;width:100%;aspect-ratio:3/4;padding:7px;box-sizing:border-box;overflow:hidden;border-radius:8px;background:var(--dsw-alias-bg-layer-2);box-shadow:0 5px 13px color-mix(in srgb,var(--dsw-alias-label-primary) 12%,transparent),0 1px 2px color-mix(in srgb,var(--dsw-alias-label-primary) 7%,transparent);transition:transform .16s ease,box-shadow .16s ease}
+.wrs-group-card:hover .wrs-group-collage{transform:translateY(-3px);box-shadow:0 9px 20px color-mix(in srgb,var(--dsw-alias-label-primary) 17%,transparent),0 2px 4px color-mix(in srgb,var(--dsw-alias-label-primary) 8%,transparent)}
+.wrs-group-collage-single{display:flex;padding:0}
+.wrs-group-collage-single .wrs-collage-cell{flex:1;width:100%;height:100%}
+.wrs-collage-cell{min-width:0;min-height:0;overflow:hidden;border-radius:2px;background:var(--dsw-alias-bg-layer-1)}
+.wrs-collage-cover{width:100%;height:100%;aspect-ratio:auto!important;border-radius:2px!important;box-shadow:none!important}
+.wrs-collage-cover .wrs-cover-fallback{padding:7px;font-size:.78em;line-height:1.3em}
+.wrs-group-card-label{margin:9px 0 0;overflow:hidden;color:var(--dsw-alias-label-primary);font-size:1em;font-weight:500;line-height:1.4em;white-space:nowrap;text-overflow:ellipsis}
+.wrs-group-card-count{margin:3px 0 0;color:var(--dsw-alias-label-secondary);font-size:.78em;line-height:1.3em;opacity:.75}
+.wrs-group-add{cursor:default}
+.wrs-group-add-box{display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:3/4;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 65%,transparent);color:var(--dsw-alias-label-secondary);box-sizing:border-box}
+.wrs-group-add .wrs-group-card-label{color:var(--dsw-alias-label-secondary);font-weight:400}
 .wrs-groupbar{display:flex;align-items:center;gap:6px;flex:none;overflow:auto;margin:-5px 0 13px;padding:0 1px 2px;scrollbar-width:thin}
 .wrs-groupchip{display:inline-flex;align-items:center;gap:5px;flex:none;height:26px;padding:0 9px;border:0.5px solid var(--dsw-alias-border-l1);border-radius:6px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-secondary);font:inherit;font-size:.8em;cursor:pointer;white-space:nowrap}
 .wrs-groupchip:hover{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}
@@ -266,9 +287,9 @@ window.__ModuleLoader__.load({
 .wrs-group-count{color:var(--dsw-alias-label-secondary);font-size:.76em;opacity:.7}
 .wrs-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
 @media (max-width:1500px){.wrs-body{grid-template-columns:minmax(0,1fr) 440px}.wrs-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
-@media (max-width:1200px){.wrs-body{grid-template-columns:minmax(0,1fr) 360px}.wrs-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media (max-width:900px){.wrs-body{grid-template-columns:minmax(0,1fr)}.wrs-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media (max-width:600px){.wrs-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:1200px){.wrs-body{grid-template-columns:minmax(0,1fr) 360px}.wrs-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.wrs-group-cards{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:900px){.wrs-body{grid-template-columns:minmax(0,1fr)}.wrs-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.wrs-group-cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:600px){.wrs-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.wrs-group-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 `
 
     function fill(template, params) {
@@ -296,6 +317,7 @@ window.__ModuleLoader__.load({
         close: [h('path', { key: 'a', d: 'm6 6 12 12M18 6 6 18' })],
         external: [h('path', { key: 'a', d: 'M14 4h6v6M20 4l-9 9' }), h('path', { key: 'b', d: 'M18 14v5H5V6h5' })],
         spark: [h('path', { key: 'a', d: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z' })],
+        plus: [h('path', { key: 'a', d: 'M12 5v14M5 12h14' })],
       }
       return h('svg', { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true, style: { display: 'block', flex: 'none' } }, paths[name] ?? paths.book)
     }
@@ -327,6 +349,21 @@ window.__ModuleLoader__.load({
           book.isTop ? h('span', { className: 'wrs-pill wrs-pill-top' }, t('top')) : null,
           h('span', null, statusText(book, t)),
           book.trackCount ? h('span', { className: 'wrs-pill' }, fill(t('episodes'), { count: book.trackCount })) : null))
+    }
+
+    function GroupCard({ group, onClick, t }) {
+      const covers = group.items.slice(0, 4)
+      return h('button', { type: 'button', className: 'wrs-group-card', onClick },
+        h('div', { className: `wrs-group-collage${covers.length === 1 ? ' wrs-group-collage-single' : ''}` },
+          covers.map(book => h('div', { key: book.bookId, className: 'wrs-collage-cell' }, h(Cover, { book, className: 'wrs-collage-cover' })))),
+        h('div', { className: 'wrs-group-card-label' }, group.label),
+        h('div', { className: 'wrs-group-card-count' }, fill(t('groups.books'), { count: group.count })))
+    }
+
+    function GroupAddCard({ t }) {
+      return h('div', { className: 'wrs-group-card wrs-group-add', title: t('groups.addHint'), 'aria-label': t('groups.add') },
+        h('div', { className: 'wrs-group-add-box' }, h(Icon, { name: 'plus', size: 26 })),
+        h('div', { className: 'wrs-group-card-label' }, t('groups.add')))
     }
 
     function SkeletonGrid() {
@@ -403,7 +440,7 @@ window.__ModuleLoader__.load({
       const [shelf, setShelf] = useState(null)
       const [loading, setLoading] = useState(true)
       const [error, setError] = useState('')
-      const [tab, setTab] = useState('all')
+      const [tab, setTab] = useState('groups')
       const [groupFilter, setGroupFilter] = useState('all')
       const [query, setQuery] = useState('')
       const [selectedId, setSelectedId] = useState('')
@@ -443,7 +480,7 @@ window.__ModuleLoader__.load({
       }, [selectedId])
 
       const sections = useMemo(() => {
-        if (!shelf) return []
+        if (!shelf || tab === 'groups') return []
         const needle = query.trim().toLowerCase()
         const visible = book => !needle || `${book.title} ${book.author} ${book.category}`.toLowerCase().includes(needle)
         const reading = book => tab !== 'reading' || !book.finishReading
@@ -473,6 +510,27 @@ window.__ModuleLoader__.load({
         return result
       }, [shelf, tab, query, groupFilter, t])
       const allBooks = sections.flatMap(section => section.items)
+
+      const groupCards = useMemo(() => {
+        if (!shelf) return []
+        const byId = new Map([...(shelf.books ?? []), ...(shelf.albums ?? [])].map(book => [book.bookId, book]))
+        const cards = (shelf.groups ?? []).map(group => ({
+          key: group.name,
+          label: group.name,
+          count: group.count,
+          items: [...group.bookIds, ...group.albumIds].map(id => byId.get(id)).filter(Boolean),
+        }))
+        const ungrouped = shelf.ungrouped ?? []
+        if (ungrouped.length > 0) {
+          cards.push({
+            key: 'ungrouped',
+            label: ungrouped.length === 1 ? ungrouped[0].title : t('groups.ungrouped'),
+            count: ungrouped.length,
+            items: ungrouped,
+          })
+        }
+        return cards
+      }, [shelf, t])
 
       const selected = useMemo(() => {
         if (!shelf) return null
@@ -512,7 +570,7 @@ window.__ModuleLoader__.load({
         error ? h('div', { className: 'wrs-error' }, h(Icon, { name: 'book', size: 13 }), h('span', null, /API Key/.test(error) ? t('errorKey') : error), h('button', { type: 'button', onClick: () => { void loadShelf(false) } }, t('retry'))) : null,
         h('div', { className: 'wrs-toolbar' },
           h('div', { className: 'wrs-tabs', role: 'tablist' },
-            [['all', t('all')], ['reading', t('reading')], ['audio', t('audio')]].map(([value, label]) => h('button', {
+            [['groups', t('groups.tab')], ['all', t('all')], ['reading', t('reading')], ['audio', t('audio')]].map(([value, label]) => h('button', {
               key: value, type: 'button', role: 'tab', 'aria-selected': tab === value,
               className: `wrs-tab${tab === value ? ' wrs-tab-active' : ''}`, onClick: () => setTab(value),
             }, label))),
@@ -520,7 +578,7 @@ window.__ModuleLoader__.load({
             type: 'search', value: query, placeholder: t('searchPlaceholder'), 'aria-label': t('searchPlaceholder'),
             onChange: event => setQuery(event.target.value),
           }))),
-        shelf && tab !== 'audio' && (shelf.groups?.length || shelf.ungrouped?.length) ? h('div', { className: 'wrs-groupbar', role: 'group', 'aria-label': t('groups.all') },
+        shelf && tab !== 'audio' && tab !== 'groups' && (shelf.groups?.length || shelf.ungrouped?.length) ? h('div', { className: 'wrs-groupbar', role: 'group', 'aria-label': t('groups.all') },
           [
             { id: 'all', label: t('groups.all'), count: (shelf.books?.length ?? 0) + (shelf.albums?.length ?? 0) },
             ...(shelf.groups ?? []).map(group => ({ id: group.name, label: group.name, count: group.count })),
@@ -533,6 +591,14 @@ window.__ModuleLoader__.load({
           h('div', { className: 'wrs-shelf' },
             loading ? h(SkeletonGrid, null)
               : !shelf ? h(Empty, { icon: 'book', title: t('error'), hint: t('emptyHint') })
+                : tab === 'groups' ? (groupCards.length === 0
+                    ? h(Empty, { icon: 'book', title: t('empty'), hint: t('emptyHint') })
+                    : h('div', { className: 'wrs-group-cards' },
+                        groupCards.map(group => h(GroupCard, {
+                          key: group.key, group, t,
+                          onClick: () => { setGroupFilter(group.key); setTab('all') },
+                        })),
+                        h(GroupAddCard, { t })))
                 : allBooks.length === 0 ? h(Empty, {
                     icon: 'book',
                     title: tab === 'audio' ? t('noAudio') : query ? t('noMatch') : t('empty'),
