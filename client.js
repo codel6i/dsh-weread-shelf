@@ -245,9 +245,11 @@ window.__ModuleLoader__.load({
 .wrs-error{font-size:.84em}
 .wrs-error button{font-size:1em}
 .wrs-cover-fallback{font-size:.92em;line-height:1.35em}
-.wrs-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
-@media (max-width:1200px){.wrs-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media (max-width:900px){.wrs-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.wrs-body{grid-template-columns:minmax(0,1fr) 500px}
+.wrs-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+@media (max-width:1500px){.wrs-body{grid-template-columns:minmax(0,1fr) 440px}.wrs-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media (max-width:1200px){.wrs-body{grid-template-columns:minmax(0,1fr) 360px}.wrs-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:900px){.wrs-body{grid-template-columns:minmax(0,1fr)}.wrs-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:600px){.wrs-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 `
 
