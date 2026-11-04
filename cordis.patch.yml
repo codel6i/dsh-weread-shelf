@@ -1,0 +1,8 @@
+- insert:
+    - id: dsh-weread-shelf
+      name: '@local/dsh-weread-shelf'
+      config:
+        dataDir: ''
+        apiKey: ''
+        apiKeyPath: ''
+        cacheMinutes: 5

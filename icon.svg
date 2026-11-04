@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="WeRead shelf">
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="#2B2B2B"/>
+  <path d="M12 17.5c0-1.4 1.1-2.5 2.5-2.5h8.7c1.2 0 2.3.5 3.1 1.3l2.2 2.2H47c1.4 0 2.5 1.1 2.5 2.5v24c0 1.4-1.1 2.5-2.5 2.5H14.5c-1.4 0-2.5-1.1-2.5-2.5v-27Z" fill="#F4EFE4"/>
+  <rect x="16" y="24" width="5.5" height="18" rx="1.2" fill="#B84A3E"/>
+  <rect x="23.5" y="21.5" width="6.5" height="20.5" rx="1.2" fill="#D9A441"/>
+  <rect x="32" y="26" width="5" height="16" rx="1.2" fill="#587A66"/>
+  <rect x="39" y="23" width="8" height="19" rx="1.2" fill="#6E8FA6"/>
+  <path d="M16 44.5h32" stroke="#2B2B2B" stroke-width="2" stroke-linecap="round"/>
+</svg>
