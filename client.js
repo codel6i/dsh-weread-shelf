@@ -20,6 +20,10 @@ window.__ModuleLoader__.load({
       'count.books': '{count} 本电子书',
       'count.albums': '{count} 个专辑',
       'count.articles': '{count} 个文章收藏',
+      'count.groups': '{count} 个分组',
+      'groups.all': '全部分组',
+      'groups.ungrouped': '未分组',
+      'groups.books': '{count} 本',
       scan: '扫描书架',
       scanning: '同步中…',
       all: '全部书籍',
@@ -77,6 +81,10 @@ window.__ModuleLoader__.load({
       'count.books': '{count} ebooks',
       'count.albums': '{count} albums',
       'count.articles': '{count} article collections',
+      'count.groups': '{count} groups',
+      'groups.all': 'All groups',
+      'groups.ungrouped': 'Ungrouped',
+      'groups.books': '{count} books',
       scan: 'Scan shelf',
       scanning: 'Syncing…',
       all: 'All books',
@@ -246,6 +254,16 @@ window.__ModuleLoader__.load({
 .wrs-error button{font-size:1em}
 .wrs-cover-fallback{font-size:.92em;line-height:1.35em}
 .wrs-body{grid-template-columns:minmax(0,1fr) 500px}
+.wrs-groupbar{display:flex;align-items:center;gap:6px;flex:none;overflow:auto;margin:-5px 0 13px;padding:0 1px 2px;scrollbar-width:thin}
+.wrs-groupchip{display:inline-flex;align-items:center;gap:5px;flex:none;height:26px;padding:0 9px;border:0.5px solid var(--dsw-alias-border-l1);border-radius:6px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-secondary);font:inherit;font-size:.8em;cursor:pointer;white-space:nowrap}
+.wrs-groupchip:hover{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}
+.wrs-groupchip-active{border-color:var(--dsw-alias-brand-primary);color:var(--dsw-alias-brand-primary);background:color-mix(in srgb,var(--dsw-alias-brand-primary) 8%,transparent);font-weight:500}
+.wrs-groupchip-count{color:var(--dsw-alias-label-secondary);font-size:.8em;opacity:.7}
+.wrs-groupchip-active .wrs-groupchip-count{color:var(--dsw-alias-brand-primary);opacity:.8}
+.wrs-sections{display:flex;flex-direction:column;gap:18px}
+.wrs-group-head{display:flex;align-items:baseline;gap:7px;margin:0 0 9px}
+.wrs-group-title{margin:0;color:var(--dsw-alias-label-primary);font-size:.96em;font-weight:600;line-height:1.35em}
+.wrs-group-count{color:var(--dsw-alias-label-secondary);font-size:.76em;opacity:.7}
 .wrs-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
 @media (max-width:1500px){.wrs-body{grid-template-columns:minmax(0,1fr) 440px}.wrs-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media (max-width:1200px){.wrs-body{grid-template-columns:minmax(0,1fr) 360px}.wrs-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -386,6 +404,7 @@ window.__ModuleLoader__.load({
       const [loading, setLoading] = useState(true)
       const [error, setError] = useState('')
       const [tab, setTab] = useState('all')
+      const [groupFilter, setGroupFilter] = useState('all')
       const [query, setQuery] = useState('')
       const [selectedId, setSelectedId] = useState('')
       const [detail, setDetail] = useState(null)
@@ -423,13 +442,37 @@ window.__ModuleLoader__.load({
         return () => { active = false }
       }, [selectedId])
 
-      const allBooks = useMemo(() => {
+      const sections = useMemo(() => {
         if (!shelf) return []
-        const source = tab === 'audio' ? (shelf.albums ?? []) : (shelf.books ?? [])
         const needle = query.trim().toLowerCase()
-        const filtered = needle ? source.filter(book => `${book.title} ${book.author} ${book.category}`.toLowerCase().includes(needle)) : source
-        return tab === 'reading' ? filtered.filter(book => !book.finishReading) : filtered
-      }, [shelf, tab, query])
+        const visible = book => !needle || `${book.title} ${book.author} ${book.category}`.toLowerCase().includes(needle)
+        const reading = book => tab !== 'reading' || !book.finishReading
+        const filtered = book => visible(book) && reading(book)
+        const byId = new Map([...(shelf.books ?? []), ...(shelf.albums ?? [])].map(book => [book.bookId, book]))
+        if (tab === 'audio') {
+          const items = (shelf.albums ?? []).filter(filtered)
+          return items.length > 0 ? [{ key: 'audio', label: t('audio'), items }] : []
+        }
+        const groups = shelf.groups ?? []
+        if (groups.length === 0) {
+          const items = (shelf.books ?? []).filter(filtered)
+          return items.length > 0 ? [{ key: 'all', label: t('all'), items }] : []
+        }
+        const sourceGroups = groupFilter === 'all'
+          ? groups
+          : groupFilter === 'ungrouped' ? [] : groups.filter(group => group.name === groupFilter)
+        const result = sourceGroups.map(group => ({
+          key: group.name,
+          label: group.name,
+          items: [...group.bookIds, ...group.albumIds].map(id => byId.get(id)).filter(Boolean).filter(filtered),
+        })).filter(group => group.items.length > 0)
+        if (groupFilter === 'all' || groupFilter === 'ungrouped') {
+          const ungrouped = (shelf.ungrouped ?? []).filter(filtered)
+          if (ungrouped.length > 0) result.push({ key: 'ungrouped', label: t('groups.ungrouped'), items: ungrouped })
+        }
+        return result
+      }, [shelf, tab, query, groupFilter, t])
+      const allBooks = sections.flatMap(section => section.items)
 
       const selected = useMemo(() => {
         if (!shelf) return null
@@ -462,7 +505,7 @@ window.__ModuleLoader__.load({
           h('div', null,
             h('div', { className: 'wrs-title-row' }, h('h1', { className: 'wrs-title' }, t('title')), h('span', { className: 'wrs-count' }, fill(t('count.total'), { count: counts.total }))),
             h('p', { className: 'wrs-sub' }, shelf
-              ? `${fill(t('count.books'), { count: counts.books })} · ${fill(t('count.albums'), { count: counts.albums })} · ${fill(t('count.articles'), { count: counts.articles })}`
+              ? `${fill(t('count.books'), { count: counts.books })} · ${fill(t('count.albums'), { count: counts.albums })} · ${fill(t('count.articles'), { count: counts.articles })} · ${fill(t('count.groups'), { count: counts.groups ?? 0 })}`
               : t('subtitle'))),
           h('div', { className: 'wrs-head-actions' },
             h(Button, { primary: true, icon: 'refresh', onClick: () => { void loadShelf(true) }, disabled: loading }, loading ? t('scanning') : t('scan')))),
@@ -477,6 +520,15 @@ window.__ModuleLoader__.load({
             type: 'search', value: query, placeholder: t('searchPlaceholder'), 'aria-label': t('searchPlaceholder'),
             onChange: event => setQuery(event.target.value),
           }))),
+        shelf && tab !== 'audio' && (shelf.groups?.length || shelf.ungrouped?.length) ? h('div', { className: 'wrs-groupbar', role: 'group', 'aria-label': t('groups.all') },
+          [
+            { id: 'all', label: t('groups.all'), count: (shelf.books?.length ?? 0) + (shelf.albums?.length ?? 0) },
+            ...(shelf.groups ?? []).map(group => ({ id: group.name, label: group.name, count: group.count })),
+            ...((shelf.ungrouped?.length ?? 0) > 0 ? [{ id: 'ungrouped', label: t('groups.ungrouped'), count: shelf.ungrouped.length }] : []),
+          ].map(group => h('button', {
+            key: group.id, type: 'button', className: `wrs-groupchip${groupFilter === group.id ? ' wrs-groupchip-active' : ''}`,
+            'aria-pressed': groupFilter === group.id, onClick: () => setGroupFilter(group.id),
+          }, h('span', null, group.label), h('span', { className: 'wrs-groupchip-count' }, fill(t('groups.books'), { count: group.count }))))) : null,
         h('div', { className: 'wrs-body' },
           h('div', { className: 'wrs-shelf' },
             loading ? h(SkeletonGrid, null)
@@ -486,7 +538,11 @@ window.__ModuleLoader__.load({
                     title: tab === 'audio' ? t('noAudio') : query ? t('noMatch') : t('empty'),
                     hint: tab === 'audio' ? t('noAudioHint') : query ? t('noMatchHint') : t('emptyHint'),
                   })
-                : h('div', { className: 'wrs-grid' }, allBooks.map(book => h(BookCard, { key: book.bookId, book, active: book.bookId === selectedId, onClick: () => setSelectedId(book.bookId), t })))),
+                : h('div', { className: 'wrs-sections' }, sections.map(section => h('section', { key: section.key, className: 'wrs-group' },
+                    h('div', { className: 'wrs-group-head' },
+                      h('h2', { className: 'wrs-group-title' }, section.label),
+                      h('span', { className: 'wrs-group-count' }, fill(t('groups.books'), { count: section.items.length }))),
+                    h('div', { className: 'wrs-grid' }, section.items.map(book => h(BookCard, { key: book.bookId, book, active: book.bookId === selectedId, onClick: () => setSelectedId(book.bookId), t }))))))),
           h(AssistantPanel, {
             t, shelf, selected, detail, detailLoading, messages, question,
             onQuestion: setQuestion, onAsk: ask, asking,
