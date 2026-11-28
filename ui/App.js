@@ -1,9 +1,9 @@
-import { computed, defineComponent, h, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import { ElButton, ElEmpty, ElMessage, ElProgress, ElTag } from 'element-plus'
+import { computed, defineComponent, h, nextTick, onMounted, ref, watch } from 'vue'
+import { ElButton, ElMessage, ElProgress, ElTag } from 'element-plus'
 import {
-  ArrowRight, ArrowUp, Back, Bell, Check, Collection, CollectionTag,
-  Document, Finished, Folder, FolderAdd, Headset, Loading, MagicStick,
-  Notebook, Reading, Refresh, Search, Star, Timer, User,
+  ArrowRight, ArrowUp, Check, Collection, CollectionTag,
+  Folder, FolderAdd, Headset, Loading, MagicStick,
+  Notebook, Reading, Refresh, Search, Star,
 } from '@element-plus/icons-vue'
 
 const API = '/api/weread'
@@ -43,7 +43,7 @@ const Cover = defineComponent({
 const Icon = defineComponent({
   props: { name: { type: String, required: true }, size: { type: Number, default: 17 } },
   setup(props) {
-    const icons = { ArrowRight, ArrowUp, Back, Bell, Check, Collection, CollectionTag, Document, Finished, Folder, FolderAdd, Headset, Loading, MagicStick, Notebook, Reading, Refresh, Search, Star, Timer, User }
+    const icons = { ArrowRight, ArrowUp, Check, Collection, CollectionTag, Folder, FolderAdd, Headset, Loading, MagicStick, Notebook, Reading, Refresh, Search, Star }
     return () => h('span', { class: 'ui-icon', style: { width: `${props.size}px`, height: `${props.size}px` } }, [h(icons[props.name] || BookIcon, { style: { width: `${props.size}px`, height: `${props.size}px` } })])
   },
 })
