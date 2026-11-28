@@ -1,0 +1,300 @@
+import { computed, defineComponent, h, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { ElButton, ElEmpty, ElMessage, ElProgress, ElTag } from 'element-plus'
+import {
+  ArrowRight, ArrowUp, Back, Bell, Check, Collection, CollectionTag,
+  Document, Finished, Folder, FolderAdd, Headset, Loading, MagicStick,
+  Notebook, Reading, Refresh, Search, Star, Timer, User,
+} from '@element-plus/icons-vue'
+
+const API = '/api/weread'
+
+function status(book) {
+  if (book.finishReading) return { text: '已读完', type: 'success' }
+  if (book.readUpdateTime) return { text: '在读', type: 'primary' }
+  return { text: '未开始', type: 'info' }
+}
+
+function timeLabel(book) {
+  if (!book.readUpdateTime) return '尚未开始阅读'
+  return `最近阅读 ${new Date(book.readUpdateTime * 1000).toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' })}`
+}
+
+function text(value, fallback = '') { return String(value ?? '').trim() || fallback }
+
+async function request(url, options) {
+  const response = await fetch(url, options)
+  const payload = await response.json().catch(() => ({}))
+  if (!response.ok || !payload.ok) throw new Error(payload.error?.message || `HTTP ${response.status}`)
+  return payload.data
+}
+
+const Cover = defineComponent({
+  props: { book: { type: Object, required: true }, size: { type: String, default: '' } },
+  setup(props) {
+    const failed = ref(false)
+    watch(() => props.book.cover, () => { failed.value = false })
+    return () => h('div', { class: ['book-cover', props.size], key: props.book.bookId },
+      props.book.cover && !failed.value
+        ? h('img', { src: props.book.cover, alt: props.book.title, loading: 'lazy', referrerPolicy: 'no-referrer', onError: () => { failed.value = true } })
+        : h('div', { class: 'cover-fallback' }, [h('span', props.book.title || '未命名'), h('small', '微信读书')]))
+  },
+})
+
+const Icon = defineComponent({
+  props: { name: { type: String, required: true }, size: { type: Number, default: 17 } },
+  setup(props) {
+    const icons = { ArrowRight, ArrowUp, Back, Bell, Check, Collection, CollectionTag, Document, Finished, Folder, FolderAdd, Headset, Loading, MagicStick, Notebook, Reading, Refresh, Search, Star, Timer, User }
+    return () => h('span', { class: 'ui-icon', style: { width: `${props.size}px`, height: `${props.size}px` } }, [h(icons[props.name] || BookIcon, { style: { width: `${props.size}px`, height: `${props.size}px` } })])
+  },
+})
+
+const BookIcon = Reading
+
+export default defineComponent({
+  name: 'WeReadShelf',
+  components: { Cover, Icon },
+  setup() {
+    const shelf = ref(null)
+    const loading = ref(true)
+    const syncing = ref(false)
+    const error = ref('')
+    const activeTab = ref('all')
+    const groupFilter = ref('all')
+    const query = ref('')
+    const selectedId = ref('')
+    const detail = ref(null)
+    const detailLoading = ref(false)
+    const detailOpen = ref(false)
+    const assistantOpen = ref(true)
+    const question = ref('')
+    const asking = ref(false)
+    const messages = ref([])
+    const chatBody = ref(null)
+
+    const allBooks = computed(() => [...(shelf.value?.books || []), ...(shelf.value?.albums || [])])
+    const selected = computed(() => allBooks.value.find(book => book.bookId === selectedId.value) || null)
+    const counts = computed(() => shelf.value?.counts || { total: 0, books: 0, albums: 0, articles: 0, groups: 0 })
+    const bookMap = computed(() => new Map(allBooks.value.map(book => [book.bookId, book])))
+    const groupCards = computed(() => {
+      const cards = (shelf.value?.groups || []).map(group => ({
+        key: group.name, label: group.name, count: group.count,
+        items: [...group.bookIds, ...group.albumIds].map(id => bookMap.value.get(id)).filter(Boolean),
+      }))
+      const ungrouped = shelf.value?.ungrouped || []
+      if (ungrouped.length) cards.push({ key: 'ungrouped', label: ungrouped.length === 1 ? ungrouped[0].title : '未分组', count: ungrouped.length, items: ungrouped })
+      return cards
+    })
+    const sections = computed(() => {
+      if (!shelf.value || activeTab.value === 'groups') return []
+      const needle = query.value.trim().toLowerCase()
+      const filter = book => {
+        if (needle && !`${book.title} ${book.author} ${book.category}`.toLowerCase().includes(needle)) return false
+        if (activeTab.value === 'reading' && book.finishReading) return false
+        if (activeTab.value === 'audio' && !book.trackCount && !(shelf.value.albums || []).some(album => album.bookId === book.bookId)) return false
+        return true
+      }
+      if (activeTab.value === 'audio') {
+        const items = (shelf.value.albums || []).filter(filter)
+        return items.length ? [{ key: 'audio', label: '有声书与专辑', items }] : []
+      }
+      if (groupFilter.value === 'ungrouped') {
+        const items = (shelf.value.ungrouped || []).filter(filter)
+        return items.length ? [{ key: 'ungrouped', label: '未分组', items }] : []
+      }
+      if (groupFilter.value !== 'all') {
+        const group = (shelf.value.groups || []).find(item => item.name === groupFilter.value)
+        const items = group ? [...group.bookIds, ...group.albumIds].map(id => bookMap.value.get(id)).filter(Boolean).filter(filter) : []
+        return items.length ? [{ key: groupFilter.value, label: groupFilter.value, items }] : []
+      }
+      const result = (shelf.value.groups || []).map(group => ({
+        key: group.name, label: group.name,
+        items: [...group.bookIds, ...group.albumIds].map(id => bookMap.value.get(id)).filter(Boolean).filter(filter),
+      })).filter(group => group.items.length)
+      const ungrouped = (shelf.value.ungrouped || []).filter(filter)
+      if (ungrouped.length) result.push({ key: 'ungrouped', label: '未分组', items: ungrouped })
+      return result
+    })
+    const recentBooks = computed(() => [...allBooks.value].sort((a, b) => (b.readUpdateTime || 0) - (a.readUpdateTime || 0)).slice(0, 3))
+    const readingBooks = computed(() => allBooks.value.filter(book => !book.finishReading && book.readUpdateTime).length)
+    const heroBook = computed(() => selected.value || recentBooks.value[0] || null)
+
+    async function load(refresh = false) {
+      error.value = ''
+      if (refresh) syncing.value = true
+      else loading.value = true
+      try {
+        const data = await request(`${API}/shelf${refresh ? '?refresh=1' : ''}`)
+        shelf.value = data
+        selectedId.value = selectedId.value || data.books?.[0]?.bookId || data.albums?.[0]?.bookId || ''
+        if (refresh) ElMessage.success('书架已同步，最新阅读进度已更新')
+      } catch (cause) {
+        error.value = cause instanceof Error ? cause.message : String(cause)
+      } finally {
+        loading.value = false
+        syncing.value = false
+      }
+    }
+
+    async function choose(book, open = true) {
+      selectedId.value = book.bookId
+      if (open) detailOpen.value = true
+    }
+
+    watch(selectedId, async id => {
+      detail.value = null
+      if (!id) return
+      detailLoading.value = true
+      try { detail.value = await request(`${API}/book/${encodeURIComponent(id)}`) }
+      catch (cause) { error.value = cause instanceof Error ? cause.message : String(cause) }
+      finally { detailLoading.value = false }
+    }, { immediate: true })
+
+    function openBook() {
+      const url = detail.value?.readerLink || detail.value?.deepLink
+      if (url) window.open(url, '_blank', 'noopener')
+    }
+
+    function openGroup(key) { groupFilter.value = key; activeTab.value = 'all' }
+    function clearFilters() { activeTab.value = 'all'; groupFilter.value = 'all'; query.value = '' }
+
+    async function ask() {
+      const content = question.value.trim()
+      if (!content || asking.value) return
+      question.value = ''
+      messages.value.push({ role: 'user', text: content })
+      asking.value = true
+      await nextTick()
+      chatBody.value?.scrollTo({ top: chatBody.value.scrollHeight, behavior: 'smooth' })
+      try {
+        const response = await request(`${API}/ask`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question: content, bookId: selectedId.value || undefined }),
+        })
+        messages.value.push({ role: 'assistant', text: response.answer })
+      } catch (cause) {
+        messages.value.push({ role: 'assistant', text: `暂时无法回答：${cause instanceof Error ? cause.message : String(cause)}` })
+      } finally {
+        asking.value = false
+        await nextTick()
+        chatBody.value?.scrollTo({ top: chatBody.value.scrollHeight, behavior: 'smooth' })
+      }
+    }
+
+    function renderBook(book) {
+      return h('article', { class: ['book-card', { selected: selectedId.value === book.bookId }], key: book.bookId, onClick: () => choose(book) },
+        h('div', { class: 'book-cover-wrap' }, [
+          h(Cover, { book }),
+          book.isTop ? h('span', { class: 'book-pin' }, [h(Icon, { name: 'Star', size: 11 }), '置顶']) : null,
+          h('div', { class: 'book-hover' }, [h('span', '查看书籍'), h(Icon, { name: 'ArrowRight', size: 15 })]),
+        ]),
+        h('div', { class: 'book-info' }, [
+          h('h3', { title: book.title }, text(book.title, '未命名')),
+          h('p', { class: 'book-author' }, text(book.author, '未知作者')),
+          h('div', { class: 'book-meta' }, [
+            h('span', { class: ['status-dot', `status-${status(book).type}`] }),
+            h(ElTag, { size: 'small', type: status(book).type, effect: 'plain' }, () => status(book).text),
+            book.trackCount ? h('span', { class: 'track-count' }, `${book.trackCount} 集`) : null,
+          ]),
+        ]))
+    }
+
+    function renderGroup(group) {
+      const books = group.items.slice(0, 4)
+      return h('button', { class: 'group-card', key: group.key, onClick: () => openGroup(group.key) }, [
+        h('div', { class: ['group-collage', { single: books.length === 1 }] }, books.map(book => h(Cover, { book, key: book.bookId }))),
+        h('div', { class: 'group-card-title' }, [h('span', group.label), h(Icon, { name: 'ArrowRight', size: 15 })]),
+        h('span', { class: 'group-card-count' }, `${group.count} 本书`),
+      ])
+    }
+
+    function renderDetail() {
+      const book = selected.value
+      const data = detail.value
+      if (!book) return h('div', { class: 'detail-empty' }, [h(Icon, { name: 'Notebook', size: 30 }), h('p', '选一本书，查看阅读进度和笔记')])
+      return h('div', { class: 'detail-inner' }, [
+        h('div', { class: 'detail-top' }, [h(Cover, { book, size: 'detail-cover' }), h('div', { class: 'detail-title' }, [h('h2', data?.title || book.title), h('p', data?.author || book.author), h('div', { class: 'detail-tags' }, [h('span', data?.category || book.category || '微信读书'), data?.rating ? h('span', `评分 ${(Number(data.rating) / 10).toFixed(1)}`) : null])])]),
+        detailLoading.value ? h('div', { class: 'detail-loading' }, [h(Icon, { name: 'Loading', size: 20 }), '正在读取书籍详情…']) : h('div', [
+          h('div', { class: 'progress-heading' }, [h('span', '阅读进度'), h('strong', `${data?.progress?.percent || 0}%`)]),
+          h(ElProgress, { percentage: Math.min(100, data?.progress?.percent || 0), showText: false, strokeWidth: 5, color: 'var(--wrs-accent)' }),
+          h('div', { class: 'detail-stats' }, [h('div', [h('strong', data?.chapters?.count || '—'), h('span', '章节')]), h('div', [h('strong', data?.notes?.highlightTotal || 0), h('span', '划线')]), h('div', [h('strong', data?.notes?.reviewTotal || 0), h('span', '想法')])]),
+          h('p', { class: 'detail-intro' }, data?.intro || '这本书暂时没有简介。'),
+          (data?.readerLink || data?.deepLink) ? h(ElButton, { class: 'primary-button wide', type: 'primary', onClick: openBook }, () => ['继续阅读', h(Icon, { name: 'ArrowRight', size: 15 })]) : null,
+          data?.notes?.highlights?.length ? h('div', { class: 'notes-block' }, [h('h3', '最近划线'), ...data.notes.highlights.slice(0, 3).map((note, index) => h('blockquote', { key: index }, note.text))]) : null,
+        ]),
+      ])
+    }
+
+    function renderAssistant() {
+      const recent = recentBooks.value[0]
+      return h('aside', { class: ['assistant-panel', { open: assistantOpen.value }] }, [
+        h('div', { class: 'assistant-head' }, [
+          h('div', { class: 'assistant-avatar' }, [h(Icon, { name: 'MagicStick', size: 18 })]),
+          h('div', [h('h2', '书架助手'), h('p', '了解你的每一本收藏')]),
+          h('button', { class: 'icon-button close-assistant', title: '收起助手', onClick: () => { assistantOpen.value = false } }, '×'),
+        ]),
+        h('div', { class: 'chat-body', ref: chatBody }, [
+          h('div', { class: 'assistant-message intro' }, [h('p', `你好，我是你的阅读伙伴。书架里有 ${counts.value.total} 个条目，${readingBooks.value} 本正在阅读。`), recent ? h('p', ['最近在读 ', h('strong', `《${recent.title}》`), '，想让我帮你安排接下来的阅读吗？']) : null]),
+          messages.value.map((message, index) => h('div', { class: ['chat-message', message.role], key: index }, message.text)),
+          asking.value ? h('div', { class: 'chat-message assistant thinking' }, [h('i'), h('i'), h('i')]) : null,
+        ]),
+        h('div', { class: 'assistant-prompts' }, ['接下来读哪本？', '整理这本书的笔记'].map(prompt => h('button', { key: prompt, onClick: () => { question.value = prompt; ask() } }, prompt))),
+        h('div', { class: 'assistant-composer' }, [
+          h('textarea', { value: question.value, rows: 1, placeholder: '问问你的书架…', onInput: event => { question.value = event.target.value }, onKeydown: event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); ask() } } }),
+          h('button', { class: 'send-button', disabled: asking.value || !question.value.trim(), title: '发送', onClick: ask }, [h(Icon, { name: 'ArrowUp', size: 16 })]),
+        ]),
+        h('p', { class: 'assistant-footnote' }, '回答基于你的微信读书书架与笔记'),
+      ])
+    }
+
+    onMounted(() => { load() })
+    return () => h('section', { class: 'wrs-page' }, [
+      h('header', { class: 'page-header' }, [
+        h('div', { class: 'header-copy' }, [
+          h('div', { class: 'eyebrow' }, [h('span', { class: 'eyebrow-dot' }), 'WEREAD LIBRARY']),
+          h('h1', ['我的书架', h('span', { class: 'header-book-icon' }, [h(Icon, { name: 'Collection', size: 22 })])]),
+          h('p', '把阅读，留在此刻。'),
+        ]),
+        h('div', { class: 'header-actions' }, [
+          h(ElButton, { class: 'outline-button', loading: syncing.value, onClick: () => load(true) }, () => [h(Icon, { name: 'Refresh', size: 15 }), syncing.value ? '同步中' : '同步书架']),
+          h(ElButton, { class: 'assistant-toggle', onClick: () => { assistantOpen.value = !assistantOpen.value } }, () => [h(Icon, { name: 'MagicStick', size: 16 }), '书架助手']),
+        ]),
+      ]),
+      h('div', { class: 'library-stats' }, [
+        h('div', { class: 'stat-item' }, [h('span', { class: 'stat-icon books' }, [h(Icon, { name: 'Collection', size: 18 })]), h('div', [h('strong', counts.value.total), h('span', '全部藏书')])]),
+        h('div', { class: 'stat-divider' }),
+        h('div', { class: 'stat-item' }, [h('span', { class: 'stat-icon reading' }, [h(Icon, { name: 'Reading', size: 18 })]), h('div', [h('strong', readingBooks.value), h('span', '正在阅读')])]),
+        h('div', { class: 'stat-divider' }),
+        h('div', { class: 'stat-item' }, [h('span', { class: 'stat-icon albums' }, [h(Icon, { name: 'Headset', size: 18 })]), h('div', [h('strong', counts.value.albums), h('span', '有声专辑')])]),
+        h('div', { class: 'stat-divider' }),
+        h('div', { class: 'stat-item' }, [h('span', { class: 'stat-icon groups' }, [h(Icon, { name: 'CollectionTag', size: 18 })]), h('div', [h('strong', counts.value.groups), h('span', '书籍分组')])]),
+        h('div', { class: 'library-note' }, [h(Icon, { name: 'Check', size: 13 }), '阅读数据已与微信读书同步']),
+      ]),
+      h('div', { class: 'library-toolbar' }, [
+        h('div', { class: 'tabs', role: 'tablist' }, [
+          ['all', '全部书籍', 'Collection'], ['groups', '分组', 'Folder'], ['reading', '在读', 'Reading'], ['audio', '有声书', 'Headset'],
+        ].map(([value, label, icon]) => h('button', { class: ['tab', { active: activeTab.value === value }], role: 'tab', onClick: () => { activeTab.value = value; groupFilter.value = 'all' } }, [h(Icon, { name: icon, size: 15 }), label]))),
+        h('label', { class: 'search-box' }, [h(Icon, { name: 'Search', size: 16 }), h('input', { type: 'search', value: query.value, placeholder: '搜索书名、作者或分类', onInput: event => { query.value = event.target.value } }), query.value ? h('button', { onClick: () => { query.value = '' } }, '×') : null]),
+      ]),
+      error.value ? h('div', { class: 'error-banner' }, [h('span', error.value), h('button', { onClick: () => load() }, '重试')]) : null,
+      h('div', { class: 'content-layout' }, [
+        h('main', { class: 'library-content' }, [
+          activeTab.value !== 'groups' && groupCards.value.length ? h('div', { class: 'group-filters' }, [
+            h('button', { class: ['group-filter', { active: groupFilter.value === 'all' }], onClick: () => { groupFilter.value = 'all' } }, '全部分组'),
+            ...groupCards.value.map(group => h('button', { class: ['group-filter', { active: groupFilter.value === group.key }], key: group.key, onClick: () => { groupFilter.value = group.key } }, `${group.label} · ${group.count}`)),
+          ]) : null,
+          loading.value ? h('div', { class: 'book-grid' }, Array.from({ length: 12 }, (_, index) => h('div', { class: 'book-skeleton', key: index }, [h('div'), h('span'), h('small')])) )
+            : activeTab.value === 'groups' ? h('div', { class: 'groups-view' }, [
+              h('div', { class: 'section-heading' }, [h('div', [h('h2', '按分组整理阅读'), h('p', '把每一类兴趣，放在一起')]), h('span', `${groupCards.value.length} 个分组`)]),
+              groupCards.value.length ? h('div', { class: 'group-grid' }, [...groupCards.value.map(renderGroup), h('button', { class: 'group-add', title: '请在微信读书中管理书架分组' }, [h('span', [h(Icon, { name: 'FolderAdd', size: 25 })]), h('strong', '新建分组'), h('small', '在微信读书中管理')])]) : h('div', { class: 'empty-state' }, [h(Icon, { name: 'Folder', size: 35 }), h('h3', '还没有书籍分组'), h('p', '在微信读书中创建分组后，这里会自动同步。')]),
+            ])
+              : sections.value.length ? h('div', { class: 'book-sections' }, sections.value.map(section => h('section', { key: section.key }, [h('div', { class: 'section-heading' }, [h('div', [h('h2', section.label), h('p', `${section.items.length} 本书`)]), h('button', { class: 'text-button', onClick: () => { groupFilter.value = section.key; activeTab.value = 'all' } }, ['查看全部', h(Icon, { name: 'ArrowRight', size: 13 })])]), h('div', { class: 'book-grid' }, section.items.map(renderBook))])))
+                : h('div', { class: 'empty-state' }, [h(Icon, { name: 'Search', size: 35 }), h('h3', query.value ? '没有找到相关书籍' : '书架还是空的'), h('p', query.value ? '换个关键词，或清空筛选后再看看。' : '在微信读书中添加书籍后，点击「同步书架」。'), query.value ? h('button', { class: 'outline-button', onClick: clearFilters }, '清空筛选') : null]),
+        ]),
+        assistantOpen.value ? renderAssistant() : null,
+      ]),
+      h('footer', { class: 'page-footer' }, [h('span', [h(Icon, { name: 'Notebook', size: 13 }), '数据来自微信读书 · 只读']), h('span', `${allBooks.value.length} 本藏书，陪你慢慢读`)]),
+      h('div', { class: ['detail-backdrop', { open: detailOpen.value }], onClick: () => { detailOpen.value = false } }),
+      h('aside', { class: ['detail-drawer', { open: detailOpen.value }] }, [h('button', { class: 'drawer-close', title: '关闭详情', onClick: () => { detailOpen.value = false } }, '×'), renderDetail()]),
+    ])
+  },
+})

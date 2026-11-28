@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-weread-shelf",
-  "version": "0.2.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "description": "微信读书书架：在 DSH 左侧栏打开个人书架，查看书籍、阅读进度、笔记与书架助手。",
@@ -13,6 +13,11 @@
   "files": [
     "index.js",
     "client.js",
+    "ui/App.js",
+    "ui/main.js",
+    "ui/styles.js",
+    "ui/build.mjs",
+    "ui/package.json",
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg",
