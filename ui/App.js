@@ -232,7 +232,10 @@ export default defineComponent({
         ]),
         h('div', { class: 'chat-body', ref: chatBody }, [
           h('div', { class: 'assistant-message intro' }, [h('p', `你好，我是你的阅读伙伴。书架里有 ${counts.value.total} 个条目，${readingBooks.value} 本正在阅读。`), recent ? h('p', ['最近在读 ', h('strong', `《${recent.title}》`), '，想让我帮你安排接下来的阅读吗？']) : null]),
-          messages.value.map((message, index) => h('div', { class: ['chat-message', message.role], key: index }, message.text)),
+          messages.value.map((message, index) => h('div', { class: ['chat-row', message.role], key: index }, [
+            message.role === 'assistant' ? h('span', { class: 'chat-avatar' }, [h(Icon, { name: 'MagicStick', size: 12 })]) : null,
+            h('div', { class: ['chat-message', message.role] }, message.text),
+          ])),
           asking.value ? h('div', { class: 'chat-message assistant thinking' }, [h('i'), h('i'), h('i')]) : null,
         ]),
         h('div', { class: 'assistant-prompts' }, ['接下来读哪本？', '整理这本书的笔记'].map(prompt => h('button', { key: prompt, onClick: () => { question.value = prompt; ask() } }, prompt))),
