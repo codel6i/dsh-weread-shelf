@@ -257,7 +257,7 @@ export default defineComponent({
         ]),
         h('div', { class: 'header-actions' }, [
           h(ElButton, { class: 'outline-button', loading: syncing.value, onClick: () => load(true) }, () => [h(Icon, { name: 'Refresh', size: 15 }), syncing.value ? '同步中' : '同步书架']),
-          h(ElButton, { class: 'assistant-toggle', onClick: () => { assistantOpen.value = !assistantOpen.value } }, () => [h(Icon, { name: 'MagicStick', size: 16 }), '书架助手']),
+          h(ElButton, { class: ['assistant-toggle', { active: assistantOpen.value }], onClick: () => { assistantOpen.value = !assistantOpen.value } }, () => [h(Icon, { name: 'MagicStick', size: 16 }), '书架助手']),
         ]),
       ]),
       h('div', { class: 'library-stats' }, [
