@@ -81,7 +81,7 @@ export default defineComponent({
         items: [...group.bookIds, ...group.albumIds].map(id => bookMap.value.get(id)).filter(Boolean),
       }))
       const ungrouped = shelf.value?.ungrouped || []
-      if (ungrouped.length) cards.push({ key: 'ungrouped', label: ungrouped.length === 1 ? ungrouped[0].title : '未分组', count: ungrouped.length, items: ungrouped })
+      if (ungrouped.length) cards.push({ key: 'ungrouped', label: '未分组', count: ungrouped.length, items: ungrouped })
       return cards
     })
     const sections = computed(() => {
