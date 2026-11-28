@@ -8,7 +8,7 @@ import { WeReadClient } from './lib/weread-client.js'
 import { registerApi } from './lib/api.js'
 import { registerTools } from './lib/tools.js'
 
-const VERSION = '0.4.9'
+const VERSION = '0.4.10'
 
 export const inject = ['webServer', 'llm', 'agentDefaultModel', 'tools']
 

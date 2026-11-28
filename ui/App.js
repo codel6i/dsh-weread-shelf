@@ -84,9 +84,6 @@ export default defineComponent({
       if (ungrouped.length) cards.push({ key: 'ungrouped', label: '未分组', count: ungrouped.length, items: ungrouped })
       return cards
     })
-    const visibleGroupCards = computed(() => groupFilter.value === 'all'
-      ? groupCards.value
-      : groupCards.value.filter(group => group.key === groupFilter.value))
     const sections = computed(() => {
       if (!shelf.value || activeTab.value === 'groups') return []
       const needle = query.value.trim().toLowerCase()
@@ -284,12 +281,8 @@ export default defineComponent({
         h('main', { class: 'library-content' }, [
           loading.value ? h('div', { class: 'book-grid' }, Array.from({ length: 12 }, (_, index) => h('div', { class: 'book-skeleton', key: index }, [h('div'), h('span'), h('small')])) )
             : activeTab.value === 'groups' ? h('div', { class: 'groups-view' }, [
-              h('div', { class: 'group-filters group-filters-inside' }, [
-                h('button', { class: ['group-filter', { active: groupFilter.value === 'all' }], onClick: () => { groupFilter.value = 'all' } }, '全部分组'),
-                ...groupCards.value.map(group => h('button', { class: ['group-filter', { active: groupFilter.value === group.key }], key: group.key, onClick: () => { groupFilter.value = group.key } }, `${group.label} · ${group.count}`)),
-              ]),
-              h('div', { class: 'section-heading' }, [h('div', [h('h2', groupFilter.value === 'all' ? '按分组整理阅读' : groupFilter.value), h('p', '把每一类兴趣，放在一起')]), h('span', `${visibleGroupCards.value.length} 个分组`)]),
-              visibleGroupCards.value.length ? h('div', { class: 'group-grid' }, [...visibleGroupCards.value.map(renderGroup), groupFilter.value === 'all' ? h('button', { class: 'group-add', title: '请在微信读书中管理书架分组' }, [h('span', [h(Icon, { name: 'FolderAdd', size: 25 })]), h('strong', '新建分组'), h('small', '在微信读书中管理')]) : null]) : h('div', { class: 'empty-state' }, [h(Icon, { name: 'Folder', size: 35 }), h('h3', '还没有书籍分组'), h('p', '在微信读书中创建分组后，这里会自动同步。')]),
+              h('div', { class: 'section-heading' }, [h('div', [h('h2', '按分组整理阅读'), h('p', '把每一类兴趣，放在一起')]), h('span', `${groupCards.value.length} 个分组`)]),
+              groupCards.value.length ? h('div', { class: 'group-grid' }, [...groupCards.value.map(renderGroup), h('button', { class: 'group-add', title: '请在微信读书中管理书架分组' }, [h('span', [h(Icon, { name: 'FolderAdd', size: 25 })]), h('strong', '新建分组'), h('small', '在微信读书中管理')])]) : h('div', { class: 'empty-state' }, [h(Icon, { name: 'Folder', size: 35 }), h('h3', '还没有书籍分组'), h('p', '在微信读书中创建分组后，这里会自动同步。')]),
             ])
               : sections.value.length ? h('div', { class: 'book-sections' }, sections.value.map(section => h('section', { key: section.key }, [h('div', { class: 'section-heading' }, [h('div', [h('h2', section.label), h('p', `${section.items.length} 本书`)]), h('span', { class: 'section-count' }, section.items.length > 0 ? '按最近阅读排序' : '')]), h('div', { class: 'book-grid' }, section.items.map(renderBook))])))
                 : h('div', { class: 'empty-state' }, [h(Icon, { name: 'Search', size: 35 }), h('h3', query.value ? '没有找到相关书籍' : '书架还是空的'), h('p', query.value ? '换个关键词，或清空筛选后再看看。' : '在微信读书中添加书籍后，点击「同步书架」。'), query.value ? h('button', { class: 'outline-button', onClick: clearFilters }, '清空筛选') : null]),
