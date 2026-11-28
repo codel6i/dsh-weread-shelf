@@ -84,6 +84,13 @@ export default defineComponent({
       if (ungrouped.length) cards.push({ key: 'ungrouped', label: '未分组', count: ungrouped.length, items: ungrouped })
       return cards
     })
+    const visibleGroupCards = computed(() => {
+      const needle = query.value.trim().toLowerCase()
+      if (!needle) return groupCards.value
+      return groupCards.value.filter(group =>
+        String(group.label || '').toLowerCase().includes(needle)
+        || group.items.some(book => `${book.title || ''} ${book.author || ''}`.toLowerCase().includes(needle)))
+    })
     const sections = computed(() => {
       if (!shelf.value || activeTab.value === 'groups') return []
       const needle = query.value.trim().toLowerCase()
@@ -141,9 +148,14 @@ export default defineComponent({
       detail.value = null
       if (!id) return
       detailLoading.value = true
-      try { detail.value = await request(`${API}/book/${encodeURIComponent(id)}`) }
-      catch (cause) { error.value = cause instanceof Error ? cause.message : String(cause) }
-      finally { detailLoading.value = false }
+      try {
+        const data = await request(`${API}/book/${encodeURIComponent(id)}`)
+        if (selectedId.value === id) detail.value = data
+      } catch (cause) {
+        if (selectedId.value === id) error.value = cause instanceof Error ? cause.message : String(cause)
+      } finally {
+        if (selectedId.value === id) detailLoading.value = false
+      }
     }, { immediate: true })
 
     function openBook() {
@@ -280,14 +292,19 @@ export default defineComponent({
         h('main', { class: 'library-content' }, [
           loading.value ? h('div', { class: 'book-grid' }, Array.from({ length: 12 }, (_, index) => h('div', { class: 'book-skeleton', key: index }, [h('div'), h('span'), h('small')])) )
             : activeTab.value === 'groups' ? h('div', { class: 'groups-view' }, [
-              h('div', { class: 'section-heading' }, [h('div', [h('h2', '按分组整理阅读'), h('p', '把每一类兴趣，放在一起')]), h('span', `${groupCards.value.length} 个分组`)]),
-              groupCards.value.length ? h('div', { class: 'group-grid' }, [...groupCards.value.map(renderGroup), h('button', { class: 'group-add', title: '请在微信读书中管理书架分组' }, [h('span', [h(Icon, { name: 'FolderAdd', size: 25 })]), h('strong', '新建分组'), h('small', '在微信读书中管理')])]) : h('div', { class: 'empty-state' }, [h(Icon, { name: 'Folder', size: 35 }), h('h3', '还没有书籍分组'), h('p', '在微信读书中创建分组后，这里会自动同步。')]),
+              h('div', { class: 'section-heading' }, [h('div', [h('h2', '按分组整理阅读'), h('p', '把每一类兴趣，放在一起')]), h('span', `${visibleGroupCards.value.length} 个分组`)]),
+              visibleGroupCards.value.length ? h('div', { class: 'group-grid' }, [...visibleGroupCards.value.map(renderGroup), h('button', { class: 'group-add', title: '请在微信读书中管理书架分组' }, [h('span', [h(Icon, { name: 'FolderAdd', size: 25 })]), h('strong', '新建分组'), h('small', '在微信读书中管理')])]) : h('div', { class: 'empty-state' }, [h(Icon, { name: 'Folder', size: 35 }), h('h3', query.value ? '没有找到相关分组' : '还没有书籍分组'), h('p', query.value ? '换个关键词，或清空搜索后再看看。' : '在微信读书中创建分组后，这里会自动同步。')]),
             ])
               : sections.value.length ? h('div', { class: 'book-sections' }, sections.value.map(section => h('section', { key: section.key }, [h('div', { class: 'section-heading' }, [
                 h('div', [h('h2', section.label), h('p', `${section.items.length} 本书`)]),
                 groupFilter.value !== 'all' ? h('button', { class: 'text-button', onClick: () => { groupFilter.value = 'all'; query.value = '' } }, ['返回全部书籍', h(Icon, { name: 'ArrowRight', size: 13 })]) : h('span', { class: 'section-count' }, '按最近阅读排序'),
               ]), h('div', { class: 'book-grid' }, section.items.map(renderBook))])))
-                : h('div', { class: 'empty-state' }, [h(Icon, { name: 'Search', size: 35 }), h('h3', query.value ? '没有找到相关书籍' : '书架还是空的'), h('p', query.value ? '换个关键词，或清空筛选后再看看。' : '在微信读书中添加书籍后，点击「同步书架」。'), query.value ? h('button', { class: 'outline-button', onClick: clearFilters }, '清空筛选') : null]),
+                : h('div', { class: 'empty-state' }, [
+                  h(Icon, { name: 'Search', size: 35 }),
+                  h('h3', query.value ? '没有找到相关书籍' : groupFilter.value !== 'all' ? '这个分组还没有书籍' : '书架还是空的'),
+                  h('p', query.value ? '换个关键词，或清空筛选后再看看。' : groupFilter.value !== 'all' ? '清空筛选后可以回到全部书籍。' : '在微信读书中添加书籍后，点击「同步书架」。'),
+                  (query.value || groupFilter.value !== 'all') ? h('button', { class: 'outline-button', onClick: clearFilters }, '清空筛选') : null,
+                ]),
         ]),
         assistantOpen.value ? renderAssistant() : null,
       ]),
