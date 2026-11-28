@@ -97,22 +97,20 @@ export default defineComponent({
         const items = (shelf.value.albums || []).filter(filter)
         return items.length ? [{ key: 'audio', label: '有声书与专辑', items }] : []
       }
+      let items
+      let label = activeTab.value === 'reading' ? '正在阅读' : '全部书籍'
       if (groupFilter.value === 'ungrouped') {
-        const items = (shelf.value.ungrouped || []).filter(filter)
-        return items.length ? [{ key: 'ungrouped', label: '未分组', items }] : []
-      }
-      if (groupFilter.value !== 'all') {
+        items = (shelf.value.ungrouped || []).filter(filter)
+        label = '未分组'
+      } else if (groupFilter.value !== 'all') {
         const group = (shelf.value.groups || []).find(item => item.name === groupFilter.value)
-        const items = group ? [...group.bookIds, ...group.albumIds].map(id => bookMap.value.get(id)).filter(Boolean).filter(filter) : []
-        return items.length ? [{ key: groupFilter.value, label: groupFilter.value, items }] : []
+        items = group ? [...group.bookIds, ...group.albumIds].map(id => bookMap.value.get(id)).filter(Boolean).filter(filter) : []
+        label = group?.name || '书籍'
+      } else {
+        items = allBooks.value.filter(filter)
       }
-      const result = (shelf.value.groups || []).map(group => ({
-        key: group.name, label: group.name,
-        items: [...group.bookIds, ...group.albumIds].map(id => bookMap.value.get(id)).filter(Boolean).filter(filter),
-      })).filter(group => group.items.length)
-      const ungrouped = (shelf.value.ungrouped || []).filter(filter)
-      if (ungrouped.length) result.push({ key: 'ungrouped', label: '未分组', items: ungrouped })
-      return result
+      items = [...items].sort((a, b) => (b.readUpdateTime || 0) - (a.readUpdateTime || 0))
+      return items.length ? [{ key: groupFilter.value, label, items }] : []
     })
     const recentBooks = computed(() => [...allBooks.value].sort((a, b) => (b.readUpdateTime || 0) - (a.readUpdateTime || 0)).slice(0, 3))
     const readingBooks = computed(() => allBooks.value.filter(book => !book.finishReading && book.readUpdateTime).length)
@@ -287,7 +285,7 @@ export default defineComponent({
               h('div', { class: 'section-heading' }, [h('div', [h('h2', '按分组整理阅读'), h('p', '把每一类兴趣，放在一起')]), h('span', `${groupCards.value.length} 个分组`)]),
               groupCards.value.length ? h('div', { class: 'group-grid' }, [...groupCards.value.map(renderGroup), h('button', { class: 'group-add', title: '请在微信读书中管理书架分组' }, [h('span', [h(Icon, { name: 'FolderAdd', size: 25 })]), h('strong', '新建分组'), h('small', '在微信读书中管理')])]) : h('div', { class: 'empty-state' }, [h(Icon, { name: 'Folder', size: 35 }), h('h3', '还没有书籍分组'), h('p', '在微信读书中创建分组后，这里会自动同步。')]),
             ])
-              : sections.value.length ? h('div', { class: 'book-sections' }, sections.value.map(section => h('section', { key: section.key }, [h('div', { class: 'section-heading' }, [h('div', [h('h2', section.label), h('p', `${section.items.length} 本书`)]), h('button', { class: 'text-button', onClick: () => { groupFilter.value = section.key; activeTab.value = 'all' } }, ['查看全部', h(Icon, { name: 'ArrowRight', size: 13 })])]), h('div', { class: 'book-grid' }, section.items.map(renderBook))])))
+              : sections.value.length ? h('div', { class: 'book-sections' }, sections.value.map(section => h('section', { key: section.key }, [h('div', { class: 'section-heading' }, [h('div', [h('h2', section.label), h('p', `${section.items.length} 本书`)]), h('span', { class: 'section-count' }, section.items.length > 0 ? '按最近阅读排序' : '')]), h('div', { class: 'book-grid' }, section.items.map(renderBook))])))
                 : h('div', { class: 'empty-state' }, [h(Icon, { name: 'Search', size: 35 }), h('h3', query.value ? '没有找到相关书籍' : '书架还是空的'), h('p', query.value ? '换个关键词，或清空筛选后再看看。' : '在微信读书中添加书籍后，点击「同步书架」。'), query.value ? h('button', { class: 'outline-button', onClick: clearFilters }, '清空筛选') : null]),
         ]),
         assistantOpen.value ? renderAssistant() : null,

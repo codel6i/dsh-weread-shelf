@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-weread-shelf",
-  "version": "0.4.1",
+  "version": "0.4.3",
   "private": true,
   "type": "module",
   "description": "微信读书书架：在 DSH 左侧栏打开个人书架，查看书籍、阅读进度、笔记与书架助手。",
