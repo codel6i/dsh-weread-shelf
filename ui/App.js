@@ -14,11 +14,6 @@ function status(book) {
   return { text: '未开始', type: 'info' }
 }
 
-function timeLabel(book) {
-  if (!book.readUpdateTime) return '尚未开始阅读'
-  return `最近阅读 ${new Date(book.readUpdateTime * 1000).toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' })}`
-}
-
 function text(value, fallback = '') { return String(value ?? '').trim() || fallback }
 
 async function request(url, options) {
@@ -235,7 +230,7 @@ export default defineComponent({
 
     function renderAssistant() {
       const recent = recentBooks.value[0]
-      return h('aside', { class: ['assistant-panel', { open: assistantOpen.value }] }, [
+      return h('aside', { class: 'assistant-panel' }, [
         h('div', { class: 'assistant-head' }, [
           h('div', { class: 'assistant-avatar' }, [h(Icon, { name: 'MagicStick', size: 18 })]),
           h('div', [h('h2', '书架助手'), h('p', '了解你的每一本收藏')]),

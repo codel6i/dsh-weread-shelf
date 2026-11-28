@@ -19,8 +19,6 @@ const result = await build({
 })
 const source = result.outputFiles[0].text
 const bridge = [
-  '    var module = { exports: {} }',
-  '    var exports = module.exports',
   "    const React = require('react')",
   '    window.__wereadShelfReact = React',
   '    window.__wereadShelfReactBridge = function ShelfReactBridge() {',
