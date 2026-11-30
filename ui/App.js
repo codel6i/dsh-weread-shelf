@@ -1,7 +1,7 @@
 import { computed, defineComponent, h, nextTick, onMounted, ref, watch } from 'vue'
 import { ElButton, ElMessage, ElProgress, ElTag } from 'element-plus'
 import {
-  ArrowRight, ArrowUp, Check, Collection, CollectionTag,
+  ArrowRight, ArrowUp, Check, Collection, CollectionTag, DataLine,
   Folder, FolderAdd, Headset, Loading, MagicStick,
   Notebook, Reading, Refresh, Search, Star,
 } from '@element-plus/icons-vue'
@@ -15,6 +15,16 @@ function status(book) {
 }
 
 function text(value, fallback = '') { return String(value ?? '').trim() || fallback }
+
+function duration(seconds, compact = false) {
+  const total = Math.max(0, Math.round(Number(seconds) || 0))
+  const hours = Math.floor(total / 3600)
+  const minutes = Math.floor((total % 3600) / 60)
+  if (compact) return hours ? `${hours}小时${minutes ? `${minutes}分` : ''}` : `${minutes}分钟`
+  if (hours) return `${hours} 小时 ${minutes} 分钟`
+  if (minutes) return `${minutes} 分钟`
+  return `${total} 秒`
+}
 
 async function request(url, options) {
   const response = await fetch(url, options)
@@ -38,7 +48,7 @@ const Cover = defineComponent({
 const Icon = defineComponent({
   props: { name: { type: String, required: true }, size: { type: Number, default: 17 } },
   setup(props) {
-    const icons = { ArrowRight, ArrowUp, Check, Collection, CollectionTag, Folder, FolderAdd, Headset, Loading, MagicStick, Notebook, Reading, Refresh, Search, Star }
+    const icons = { ArrowRight, ArrowUp, Check, Collection, CollectionTag, DataLine, Folder, FolderAdd, Headset, Loading, MagicStick, Notebook, Reading, Refresh, Search, Star }
     return () => h('span', { class: 'ui-icon', style: { width: `${props.size}px`, height: `${props.size}px` } }, [h(icons[props.name] || BookIcon, { style: { width: `${props.size}px`, height: `${props.size}px` } })])
   },
 })
@@ -65,6 +75,11 @@ export default defineComponent({
     const asking = ref(false)
     const messages = ref([])
     const chatBody = ref(null)
+    const stats = ref(null)
+    const statsOpen = ref(false)
+    const statsMode = ref('monthly')
+    const statsLoading = ref(false)
+    const statsError = ref('')
 
     const allBooks = computed(() => [...(shelf.value?.books || []), ...(shelf.value?.albums || [])])
     const selected = computed(() => allBooks.value.find(book => book.bookId === selectedId.value) || null)
@@ -132,6 +147,26 @@ export default defineComponent({
         loading.value = false
         syncing.value = false
       }
+    }
+
+    async function loadStats(mode = statsMode.value) {
+      statsMode.value = mode
+      statsLoading.value = true
+      statsError.value = ''
+      try {
+        const data = await request(`${API}/stats?mode=${encodeURIComponent(mode)}`)
+        stats.value = data.stats
+      } catch (cause) {
+        statsError.value = cause instanceof Error ? cause.message : String(cause)
+      } finally {
+        statsLoading.value = false
+      }
+    }
+
+    function openStats() {
+      detailOpen.value = false
+      statsOpen.value = true
+      if (!stats.value || stats.value.mode !== statsMode.value) loadStats(statsMode.value)
     }
 
     async function choose(book, open = true) {
@@ -220,11 +255,65 @@ export default defineComponent({
         detailLoading.value ? h('div', { class: 'detail-loading' }, [h(Icon, { name: 'Loading', size: 20 }), '正在读取书籍详情…']) : h('div', [
           h('div', { class: 'progress-heading' }, [h('span', '阅读进度'), h('strong', `${data?.progress?.percent || 0}%`)]),
           h(ElProgress, { percentage: Math.min(100, data?.progress?.percent || 0), showText: false, strokeWidth: 5, color: 'var(--wrs-accent)' }),
-          h('div', { class: 'detail-stats' }, [h('div', [h('strong', data?.chapters?.count || '—'), h('span', '章节')]), h('div', [h('strong', data?.notes?.highlightTotal || 0), h('span', '划线')]), h('div', [h('strong', data?.notes?.reviewTotal || 0), h('span', '想法')])]),
+          h('div', { class: 'detail-stats' }, [
+            h('div', [h('strong', data?.chapters?.count || '—'), h('span', '章节')]),
+            data?.progress?.readingSeconds ? h('div', [h('strong', duration(data.progress.readingSeconds, true)), h('span', '本书阅读')]) : null,
+            h('div', [h('strong', data?.notes?.highlightTotal || 0), h('span', '划线')]),
+            h('div', [h('strong', data?.notes?.reviewTotal || 0), h('span', '想法')]),
+          ]),
           h('p', { class: 'detail-intro' }, data?.intro || '这本书暂时没有简介。'),
           (data?.readerLink || data?.deepLink) ? h(ElButton, { class: 'primary-button wide', type: 'primary', onClick: openBook }, () => ['继续阅读', h(Icon, { name: 'ArrowRight', size: 15 })]) : null,
           data?.notes?.highlights?.length ? h('div', { class: 'notes-block' }, [h('h3', '最近划线'), ...data.notes.highlights.slice(0, 3).map((note, index) => h('blockquote', { key: index }, note.text))]) : null,
         ]),
+      ])
+    }
+
+    function renderStats() {
+      const data = stats.value
+      const modes = [['weekly', '本周'], ['monthly', '本月'], ['annually', '今年'], ['overall', '全部']]
+      const modeLabel = modes.find(([value]) => value === statsMode.value)?.[1] || '本月'
+      const metric = (value, label) => h('div', { class: 'stats-metric', key: label }, [h('strong', value), h('span', label)])
+      return h('div', { class: 'stats-inner' }, [
+        h('div', { class: 'stats-heading' }, [
+          h('div', { class: 'eyebrow' }, [h('span', { class: 'eyebrow-dot' }), 'READING STATS']),
+          h('h2', '阅读统计'),
+          h('p', '你的阅读时间与偏好'),
+        ]),
+        h('div', { class: 'stats-tabs', role: 'tablist' }, modes.map(([value, label]) =>
+          h('button', { key: value, class: ['stats-tab', { active: statsMode.value === value }], role: 'tab', onClick: () => loadStats(value) }, label))),
+        statsLoading.value
+          ? h('div', { class: 'stats-loading' }, [h(Icon, { name: 'Loading', size: 20 }), '正在读取阅读统计…'])
+          : statsError.value
+            ? h('div', { class: 'stats-error' }, [h('span', statsError.value), h('button', { onClick: () => loadStats(statsMode.value) }, '重试')])
+            : data
+              ? [
+                h('div', { class: 'stats-total' }, [
+                  h('div', [h('span', { class: 'stats-label' }, `${modeLabel}阅读时长`), h('strong', duration(data.totalReadTime))]),
+                  data.compare !== null ? h('span', { class: ['stats-compare', { up: data.compare >= 0 }] }, `${data.compare >= 0 ? '+' : ''}${Math.round(data.compare * 100)}%`) : null,
+                  h('p', `阅读 ${data.readDays} 天 · 自然日均 ${duration(data.dayAverageReadTime)}`),
+                ]),
+                h('div', { class: 'stats-metrics' }, [
+                  metric(data.readDays, '阅读天数'),
+                  ...data.readStat.filter(item => item.stat !== '阅读').slice(0, 3).map(item => metric(item.counts, item.stat)),
+                ]),
+                data.readLongest.length ? h('div', { class: 'stats-section' }, [
+                  h('h3', '读得最多'),
+                  h('div', { class: 'stats-book-list' }, data.readLongest.slice(0, 3).map(row => h('div', { class: 'stats-book', key: `${row.kind}-${row.bookId}-${row.title}` }, [
+                    h(Cover, { book: { ...row, cover: row.cover }, size: 'stats-cover' }),
+                    h('div', { class: 'stats-book-copy' }, [h('strong', row.title), h('span', row.author || '未知作者'), h('small', row.tags.length ? row.tags.join(' · ') : (row.kind === 'album' ? '有声书' : '电子书'))]),
+                    h('b', duration(row.readTime, true)),
+                  ]))),
+                ]) : null,
+                data.preferCategory.length ? h('div', { class: 'stats-section' }, [
+                  h('h3', '阅读偏好'),
+                  h('div', { class: 'stats-preferences' }, data.preferCategory.slice(0, 5).map(item => h('div', { class: 'stats-preference', key: item.title }, [
+                    h('span', item.title),
+                    h('i', [h('em', { style: { width: `${Math.max(8, Math.round((item.readingTime / data.preferCategory[0].readingTime) * 100))}%` } })]),
+                    h('small', duration(item.readingTime, true)),
+                  ]))),
+                ]) : null,
+              ]
+              : h('div', { class: 'stats-loading' }, '暂无阅读数据'),
       ])
     }
 
@@ -253,7 +342,7 @@ export default defineComponent({
       ])
     }
 
-    onMounted(() => { load() })
+    onMounted(() => { load(); loadStats() })
     return () => h('section', { class: 'wrs-page' }, [
       h('header', { class: 'page-header' }, [
         h('div', { class: 'header-copy' }, [
@@ -262,6 +351,7 @@ export default defineComponent({
           h('p', '把阅读，留在此刻。'),
         ]),
         h('div', { class: 'header-actions' }, [
+          h(ElButton, { class: 'outline-button', onClick: openStats }, () => [h(Icon, { name: 'DataLine', size: 15 }), '阅读统计']),
           h(ElButton, { class: 'outline-button', loading: syncing.value, onClick: () => load(true) }, () => [h(Icon, { name: 'Refresh', size: 15 }), syncing.value ? '同步中' : '同步书架']),
           h(ElButton, { class: ['assistant-toggle', { active: assistantOpen.value }], onClick: () => { assistantOpen.value = !assistantOpen.value } }, () => [h(Icon, { name: 'MagicStick', size: 16 }), '书架助手']),
         ]),
@@ -270,6 +360,11 @@ export default defineComponent({
         h('div', { class: 'stat-item' }, [h('span', { class: 'stat-icon books' }, [h(Icon, { name: 'Collection', size: 18 })]), h('div', [h('strong', counts.value.total), h('span', '全部藏书')])]),
         h('div', { class: 'stat-divider' }),
         h('div', { class: 'stat-item' }, [h('span', { class: 'stat-icon reading' }, [h(Icon, { name: 'Reading', size: 18 })]), h('div', [h('strong', readingBooks.value), h('span', '正在阅读')])]),
+        h('div', { class: 'stat-divider' }),
+        h('div', { class: 'stat-item stat-clickable', title: '查看阅读统计', onClick: openStats }, [
+          h('span', { class: 'stat-icon stats' }, [h(Icon, { name: 'DataLine', size: 18 })]),
+          h('div', [h('strong', stats.value ? duration(stats.value.totalReadTime, true) : '—'), h('span', '本月阅读')]),
+        ]),
         h('div', { class: 'stat-divider' }),
         h('div', { class: 'stat-item' }, [h('span', { class: 'stat-icon albums' }, [h(Icon, { name: 'Headset', size: 18 })]), h('div', [h('strong', counts.value.albums), h('span', '有声专辑')])]),
         h('div', { class: 'stat-divider' }),
@@ -306,6 +401,8 @@ export default defineComponent({
       h('footer', { class: 'page-footer' }, [h('span', [h(Icon, { name: 'Notebook', size: 13 }), '数据来自微信读书 · 只读']), h('span', `${allBooks.value.length} 本藏书，陪你慢慢读`)]),
       h('div', { class: ['detail-backdrop', { open: detailOpen.value }], onClick: () => { detailOpen.value = false } }),
       h('aside', { class: ['detail-drawer', { open: detailOpen.value }] }, [h('button', { class: 'drawer-close', title: '关闭详情', onClick: () => { detailOpen.value = false } }, '×'), renderDetail()]),
+      h('div', { class: ['detail-backdrop', 'stats-backdrop', { open: statsOpen.value }], onClick: () => { statsOpen.value = false } }),
+      h('aside', { class: ['detail-drawer', 'stats-drawer', { open: statsOpen.value }] }, [h('button', { class: 'drawer-close', title: '关闭阅读统计', onClick: () => { statsOpen.value = false } }, '×'), renderStats()]),
     ])
   },
 })

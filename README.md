@@ -33,6 +33,8 @@
 - **搜索**：按书名、作者、分类检索
 - **分组视图**：封面拼贴卡片，点击进入分组书籍
 - **书籍详情**：阅读进度、章节数、划线、想法、简介
+- **阅读统计**：查看本周 / 本月 / 今年 / 全部累计阅读时长、阅读天数、日均时长、读得最多的书和阅读偏好
+- **书籍阅读时长**：书籍详情展示这本书累计阅读时间
 - **书架助手**：结合当前书籍和书架内容，回答「接下来读什么」「整理这本书的笔记」
 - **一键同步**：从微信读书刷新最新书架与阅读进度
 - **DSH 主题适配**：跟随 DSH 内容字号，并优先使用 Element Plus 主题变量
@@ -97,6 +99,7 @@ Host 端暴露本地只读 API：
 | --- | --- | --- |
 | `GET` | `/api/weread/health` | 健康检查与 Key 状态 |
 | `GET` | `/api/weread/shelf?refresh=1` | 获取书架，可强制刷新 |
+| `GET` | `/api/weread/stats?mode=monthly` | 阅读统计，mode 支持 weekly/monthly/annually/overall |
 | `GET` | `/api/weread/book/:bookId` | 获取书籍详情、进度与笔记 |
 | `GET` | `/api/weread/search?q=三体` | 搜索微信读书 |
 | `POST` | `/api/weread/ask` | 书架助手问答 |
