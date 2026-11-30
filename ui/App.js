@@ -273,29 +273,55 @@ export default defineComponent({
       const modes = [['weekly', '本周'], ['monthly', '本月'], ['annually', '今年'], ['overall', '全部']]
       const modeLabel = modes.find(([value]) => value === statsMode.value)?.[1] || '本月'
       const metric = (value, label) => h('div', { class: 'stats-metric', key: label }, [h('strong', value), h('span', label)])
+      const statMap = new Map((data?.readStat || []).map(item => [item.stat, item.counts]))
+      const trend = Object.entries(data?.readTimes || {})
+        .sort(([left], [right]) => Number(left) - Number(right))
+        .slice(-14)
+      const trendMax = Math.max(1, ...trend.map(([, seconds]) => Number(seconds) || 0))
+      const showInitialLoading = statsLoading.value && !data
       return h('div', { class: 'stats-inner' }, [
         h('div', { class: 'stats-heading' }, [
           h('div', { class: 'eyebrow' }, [h('span', { class: 'eyebrow-dot' }), 'READING STATS']),
           h('h2', '阅读统计'),
           h('p', '你的阅读时间与偏好'),
         ]),
-        h('div', { class: 'stats-tabs', role: 'tablist' }, modes.map(([value, label]) =>
-          h('button', { key: value, class: ['stats-tab', { active: statsMode.value === value }], role: 'tab', onClick: () => loadStats(value) }, label))),
-        statsLoading.value
+        h('div', { class: 'stats-tabs', role: 'tablist' }, [
+          ...modes.map(([value, label]) =>
+            h('button', {
+              key: value,
+              type: 'button',
+              class: ['stats-tab', { active: statsMode.value === value }],
+              role: 'tab',
+              onClick: event => { event.preventDefault(); event.stopPropagation(); loadStats(value) },
+            }, label)),
+          statsLoading.value && data ? h('span', { class: 'stats-tab-status' }, '更新中…') : null,
+        ]),
+        showInitialLoading
           ? h('div', { class: 'stats-loading' }, [h(Icon, { name: 'Loading', size: 20 }), '正在读取阅读统计…'])
-          : statsError.value
-            ? h('div', { class: 'stats-error' }, [h('span', statsError.value), h('button', { onClick: () => loadStats(statsMode.value) }, '重试')])
+          : statsError.value && !data
+            ? h('div', { class: 'stats-error' }, [h('span', statsError.value), h('button', { type: 'button', onClick: () => loadStats(statsMode.value) }, '重试')])
             : data
               ? [
                 h('div', { class: 'stats-total' }, [
-                  h('div', [h('span', { class: 'stats-label' }, `${modeLabel}阅读时长`), h('strong', duration(data.totalReadTime))]),
+                  h('div', { class: 'stats-total-copy' }, [h('span', { class: 'stats-label' }, `${modeLabel}阅读时长`), h('strong', duration(data.totalReadTime))]),
                   data.compare !== null ? h('span', { class: ['stats-compare', { up: data.compare >= 0 }] }, `${data.compare >= 0 ? '+' : ''}${Math.round(data.compare * 100)}%`) : null,
                   h('p', `阅读 ${data.readDays} 天 · 自然日均 ${duration(data.dayAverageReadTime)}`),
                 ]),
                 h('div', { class: 'stats-metrics' }, [
                   metric(data.readDays, '阅读天数'),
-                  ...data.readStat.filter(item => item.stat !== '阅读').slice(0, 3).map(item => metric(item.counts, item.stat)),
+                  metric(statMap.get('读过') || '—', '读过'),
+                  metric(statMap.get('读完') || '—', '读完'),
+                  metric(statMap.get('笔记') || '—', '笔记'),
                 ]),
+                trend.length ? h('div', { class: 'stats-section' }, [
+                  h('h3', '阅读趋势'),
+                  h('div', { class: 'stats-chart' }, trend.map(([timestamp, seconds]) => h('i', {
+                    key: timestamp,
+                    class: Number(seconds) ? '' : 'empty',
+                    style: { height: `${Math.max(5, Math.round((Number(seconds) / trendMax) * 100))}%` },
+                    title: `${new Date(Number(timestamp) * 1000).toLocaleDateString('zh-CN')} · ${duration(seconds)}`,
+                  }))),
+                ]) : null,
                 data.readLongest.length ? h('div', { class: 'stats-section' }, [
                   h('h3', '读得最多'),
                   h('div', { class: 'stats-book-list' }, data.readLongest.slice(0, 3).map(row => h('div', { class: 'stats-book', key: `${row.kind}-${row.bookId}-${row.title}` }, [
@@ -312,6 +338,7 @@ export default defineComponent({
                     h('small', duration(item.readingTime, true)),
                   ]))),
                 ]) : null,
+                statsError.value ? h('div', { class: 'stats-inline-error' }, statsError.value) : null,
               ]
               : h('div', { class: 'stats-loading' }, '暂无阅读数据'),
       ])
