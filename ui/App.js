@@ -257,7 +257,7 @@ export default defineComponent({
           h(ElProgress, { percentage: Math.min(100, data?.progress?.percent || 0), showText: false, strokeWidth: 5, color: 'var(--wrs-accent)' }),
           h('div', { class: 'detail-stats' }, [
             h('div', [h('strong', data?.chapters?.count || '—'), h('span', '章节')]),
-            data?.progress?.readingSeconds ? h('div', [h('strong', duration(data.progress.readingSeconds, true)), h('span', '本书阅读')]) : null,
+            data?.progress?.readingSeconds ? h('div', [h('strong', duration(data.progress.readingSeconds, true)), h('span', '阅读时长')]) : null,
             h('div', [h('strong', data?.notes?.highlightTotal || 0), h('span', '划线')]),
             h('div', [h('strong', data?.notes?.reviewTotal || 0), h('span', '想法')]),
           ]),
